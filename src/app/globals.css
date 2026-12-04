@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+/* Design Buddies tokens. See docs/ui-design.pdf, page 1. */
+@theme {
+  --color-forest: #1e2a21;
+  --color-green: #2f4a36;
+  --color-sand: #e6cfa7;
+  --color-gold: #d9b98a;
+  --color-bronze: #8a5f2e;
+  --color-cream: #f6f1e9;
+  --color-linen: #efe6d8;
+  --color-ink: #1b1f1a;
+
+  /* Not named in the style guide; matched to the page mockups. */
+  --color-footer: #18211a;
+  --color-muted: #5a5e56;
+  --color-line: #e3d9c6;
+
+  --radius-card: 6px;
+
+  --text-display: 4rem;
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.025em;
+  --text-display--font-weight: 600;
+
+  --text-h2: 2.75rem;
+  --text-h2--line-height: 1.1;
+  --text-h2--letter-spacing: -0.02em;
+  --text-h2--font-weight: 600;
+
+  --text-h3: 1.375rem;
+  --text-h3--line-height: 1.3;
+  --text-h3--letter-spacing: -0.01em;
+  --text-h3--font-weight: 700;
+
+  --text-eyebrow: 0.8125rem;
+  --text-eyebrow--line-height: 1.4;
+  --text-eyebrow--letter-spacing: 0.14em;
+  --text-eyebrow--font-weight: 700;
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta);
+}
+
+@layer base {
+  body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-jakarta), system-ui, sans-serif;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-bronze);
+    outline-offset: 2px;
+  }
+}
+
+/* Page title, section heading and section spacing, sized for phone and desktop. */
+@utility title {
+  font-size: 2.25rem;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  @media (width >= 64rem) {
+    font-size: 3.5rem;
+  }
+}
+
+@utility heading {
+  font-size: 1.875rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  @media (width >= 64rem) {
+    font-size: 2.5rem;
+  }
+}
+
+@utility section {
+  padding-block: 3.5rem;
+  @media (width >= 64rem) {
+    padding-block: 5.5rem;
+  }
+}
+
+/* 1280px content width plus side padding. */
+@utility container-site {
+  width: 100%;
+  max-width: calc(1280px + 2.5rem);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
