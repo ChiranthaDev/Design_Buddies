@@ -15,37 +15,45 @@ export async function clientIp() {
 }
 
 /** Counts one attempt. Returns false once there have been too many. */
-export function allow(kind: string, key: string, max: number, seconds: number) {
-  const conn = db();
-  conn.prepare("DELETE FROM hits WHERE at < ?").run(now() - 24 * 60 * 60);
-  const { n } = conn
-    .prepare("SELECT count(*) AS n FROM hits WHERE kind = ? AND key = ? AND at > ?")
-    .get(kind, key, now() - seconds) as { n: number };
-  if (n >= max) return false;
-  conn.prepare("INSERT INTO hits (kind, key, at) VALUES (?, ?, ?)").run(kind, key, now());
+export async function allow(kind: string, key: string, max: number, seconds: number) {
+  const conn = await db();
+  await conn.run("DELETE FROM hits WHERE at < ?", now() - 24 * 60 * 60);
+  const row = await conn.get<{ n: number }>(
+    "SELECT CAST(count(*) AS INTEGER) AS n FROM hits WHERE kind = ? AND key = ? AND at > ?",
+    kind,
+    key,
+    now() - seconds,
+  );
+  if (Number(row?.n) >= max) return false;
+  await conn.run("INSERT INTO hits (kind, key, at) VALUES (?, ?, ?)", kind, key, now());
   return true;
 }
 
-export function forget(kind: string, key: string) {
-  db().prepare("DELETE FROM hits WHERE kind = ? AND key = ?").run(kind, key);
+export async function forget(kind: string, key: string) {
+  await (await db()).run("DELETE FROM hits WHERE kind = ? AND key = ?", kind, key);
 }
 
 /** Records who did what, for the Account page. */
 export async function record(username: string, action: string) {
-  const conn = db();
-  conn
-    .prepare("INSERT INTO audit (at, username, action, ip) VALUES (?, ?, ?, ?)")
-    .run(now(), username.slice(0, 60), action.slice(0, 200), await clientIp());
-  conn.prepare("DELETE FROM audit WHERE id <= (SELECT max(id) FROM audit) - 2000").run();
+  const conn = await db();
+  await conn.run(
+    "INSERT INTO audit (at, username, action, ip) VALUES (?, ?, ?, ?)",
+    now(),
+    username.slice(0, 60),
+    action.slice(0, 200),
+    await clientIp(),
+  );
+  await conn.run("DELETE FROM audit WHERE id <= (SELECT max(id) FROM audit) - 2000");
 }
 
 export type AuditRow = { id: number; at: number; username: string; action: string; ip: string };
 
-export function recentActivity(limit = 40) {
-  return db()
-    .prepare("SELECT * FROM audit ORDER BY id DESC LIMIT ?")
-    .all(limit)
-    .map((row) => ({ ...row })) as unknown as AuditRow[];
+export async function recentActivity(limit = 40): Promise<AuditRow[]> {
+  const rows = await (await db()).all<AuditRow>(
+    "SELECT * FROM audit ORDER BY id DESC LIMIT ?",
+    limit,
+  );
+  return rows.map((row) => ({ ...row, id: Number(row.id), at: Number(row.at) }));
 }
 
 /* Two-step login codes (TOTP, RFC 6238), as used by authenticator apps. */

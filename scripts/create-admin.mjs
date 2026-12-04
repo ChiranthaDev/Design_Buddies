@@ -1,4 +1,6 @@
-// Creates an admin login, or resets its password: npm run admin
+// Creates an admin login, or resets its password.
+//   npm run admin        — on this computer
+//   npm run admin:live   — on the live website (needs .env.live)
 import { randomBytes, scryptSync } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
@@ -45,6 +47,41 @@ rl.close();
 const salt = randomBytes(16);
 const key = scryptSync(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 128 * 1024 * 1024 });
 
+const hash = `${salt.toString("hex")}:${key.toString("hex")}`;
+const live = process.argv.includes("--live");
+
+if (live) {
+  // npm run admin:live — the login for the live website (Neon database).
+  const { openLive } = await import("./live-db.mjs");
+  const db = await openLive();
+  await db.run(
+    "INSERT INTO admins (username, password) VALUES (?, ?) ON CONFLICT (username) DO UPDATE SET password = excluded.password",
+    username,
+    hash,
+  );
+  const id = (await db.get("SELECT id FROM admins WHERE username = ?", username)).id;
+  await db.batch([
+    ["DELETE FROM sessions WHERE admin_id = ?", [id]],
+    ["DELETE FROM devices WHERE admin_id = ?", [id]],
+    ["DELETE FROM hits WHERE kind = 'login-user' AND key = ?", [username]],
+  ]);
+  const reset = await db.run(
+    "UPDATE admins SET totp = '', totp_pending = '' WHERE id = ? AND totp != ''",
+    id,
+  );
+  if (reset) console.log("Two-step login was turned off. Turn it on again in Account.");
+  await db.run(
+    "INSERT INTO audit (at, username, action, ip) VALUES (?, ?, ?, ?)",
+    Math.floor(Date.now() / 1000),
+    username,
+    "Login created or reset from a computer",
+    "script",
+  );
+  await db.close();
+  console.log(`Done. Log in at /admin on the live website with the username "${username}".`);
+  process.exit(0);
+}
+
 const dir = process.env.DATA_DIR ?? "data";
 mkdirSync(dir, { recursive: true });
 const db = new DatabaseSync(path.join(dir, "site.db"), { timeout: 10000 });
@@ -56,7 +93,7 @@ db.exec(`
 `);
 db.prepare(
   "INSERT INTO admins (username, password) VALUES (?, ?) ON CONFLICT (username) DO UPDATE SET password = excluded.password",
-).run(username, `${salt.toString("hex")}:${key.toString("hex")}`);
+).run(username, hash);
 db.prepare(
   "DELETE FROM sessions WHERE admin_id = (SELECT id FROM admins WHERE username = ?)",
 ).run(username);

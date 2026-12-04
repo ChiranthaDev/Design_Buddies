@@ -13,7 +13,7 @@ export default async function DetailsPage() {
         collection={null}
         id={null}
         fields={detailsFields}
-        initial={getItem("details", "main")?.value ?? {}}
+        initial={(await getItem("details", "main"))?.value ?? {}}
       />
     </div>
   );

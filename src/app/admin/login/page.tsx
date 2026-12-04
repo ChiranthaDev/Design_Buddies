@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { LoginForm } from "@/components/admin/login-form";
+import { noDatabase } from "@/lib/db";
 
 export default function LoginPage() {
   return (
@@ -15,7 +16,14 @@ export default function LoginPage() {
           />
           <h1 className="text-xl font-bold">Design Buddies admin</h1>
         </div>
-        <LoginForm />
+        {noDatabase ? (
+          <p role="alert" className="rounded-card bg-linen p-4 text-sm">
+            The admin is not available yet: this website has no database connected. Add the
+            Neon database in Vercel (Storage), then publish the website again.
+          </p>
+        ) : (
+          <LoginForm />
+        )}
       </div>
     </main>
   );

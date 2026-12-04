@@ -12,9 +12,42 @@ const control =
 const tool =
   "flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line bg-white px-3 text-sm font-semibold hover:border-green disabled:opacity-30";
 
+/**
+ * Phone photos are often 5–10 MB, more than the live server accepts (4.5 MB).
+ * Big photos are scaled to 2400 px here first; the server then makes the final copy.
+ */
+async function shrink(file: File): Promise<Blob> {
+  const target = 4 * 1024 * 1024;
+  if (file.size < 2 * 1024 * 1024) return file;
+  try {
+    const bitmap = await createImageBitmap(file); // also turns sideways phone photos upright
+    let best: Blob = file;
+    // Gentle first; smaller and lighter only if the photo is still too big.
+    for (const [longest, quality] of [[2400, 0.9], [2400, 0.8], [2000, 0.75], [1600, 0.7]]) {
+      const scale = Math.min(1, longest / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const smaller = await new Promise<Blob | null>((done) =>
+        canvas.toBlob(done, "image/jpeg", quality),
+      );
+      if (smaller && smaller.size < best.size) best = smaller;
+      if (best.size < target) break;
+    }
+    bitmap.close();
+    return best;
+  } catch {
+    return file; // the server explains what is wrong with it
+  }
+}
+
 async function upload(file: File): Promise<{ src?: string; error?: string }> {
   try {
-    const response = await fetch("/api/admin/upload", { method: "POST", body: file });
+    const body = await shrink(file);
+    const response = await fetch("/api/admin/upload", { method: "POST", body });
+    if (response.status === 413)
+      return { error: "The photo is too large (over 4.5 MB). Try a smaller one." };
     return await response.json();
   } catch {
     return { error: "The photo could not be uploaded. Please try again." };

@@ -36,7 +36,7 @@ async function Panel({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
-      <AdminNav newLeads={countNewLeads()} />
+      <AdminNav newLeads={await countNewLeads()} />
       <main className="container-site flex-1 py-8">{children}</main>
     </>
   );

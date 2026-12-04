@@ -17,7 +17,7 @@ export default async function ListPage({ params }: PageProps<"/admin/[collection
   const { collection } = await params;
   if (!Object.hasOwn(collections, collection)) notFound();
   const config = collections[collection as CollectionName];
-  const items = listItems(collection);
+  const items = await listItems(collection);
 
   return (
     <>

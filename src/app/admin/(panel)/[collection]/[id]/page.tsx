@@ -16,7 +16,7 @@ export default async function EditPage({ params }: PageProps<"/admin/[collection
   const name = collection as CollectionName;
   const config = collections[name];
   const isNew = id === "new";
-  const item = isNew ? undefined : getItem(name, id);
+  const item = isNew ? undefined : await getItem(name, id);
   if (isNew ? config.fixed : !item) notFound();
 
   const title = item ? String(item.value[config.nameKey]) : `Add ${config.singular}`;
@@ -44,7 +44,7 @@ export default async function EditPage({ params }: PageProps<"/admin/[collection
         key={id}
         collection={name}
         id={item ? id : null}
-        fields={fieldsFor(name)}
+        fields={await fieldsFor(name)}
         initial={item?.value ?? {}}
       />
       {item && !config.fixed && (

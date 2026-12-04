@@ -32,7 +32,7 @@ const when = new Intl.DateTimeFormat("en-GB", {
 
 export default async function EnquiriesPage() {
   await requireAdmin();
-  const leads = listLeads();
+  const leads = await listLeads();
   return (
     <>
       <h1 className="heading mb-6">Enquiries</h1>

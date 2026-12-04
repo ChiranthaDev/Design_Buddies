@@ -39,7 +39,16 @@ const notice = (error: string | null | undefined, done: string): Notice =>
   error ? { ok: false, message: error } : { ok: true, message: done };
 
 export async function logInAction(_prev: LoginResult, form: FormData): Promise<LoginResult> {
-  const result = await logIn(field(form, "username"), field(form, "password"), field(form, "code"));
+  let result: LoginResult;
+  try {
+    result = await logIn(field(form, "username"), field(form, "password"), field(form, "code"));
+  } catch (error) {
+    console.error("Login failed:", error);
+    return {
+      error: "The admin cannot reach its database right now. Please try again in a minute.",
+      needCode: false,
+    };
+  }
   if (result) return result;
   redirect("/admin");
 }
@@ -92,20 +101,20 @@ export async function saveItem(
   const admin = await requireAdmin();
   if (!isCollection(collection)) return badRequest;
   const { fixed, nameKey, singular } = collections[collection];
-  const { value, errors } = clean(fieldsFor(collection), raw);
+  const { value, errors } = clean(await fieldsFor(collection), raw);
   if (Object.keys(errors).length > 0) return invalid(errors);
   const name = String(value[nameKey]);
 
   if (id === null) {
     if (fixed) return badRequest;
-    const newId = addItem(collection, name, value);
+    const newId = await addItem(collection, name, value);
     updateTag("content");
     await record(admin.username, `Added ${singular}: ${name}`);
     return { ok: true, message: `New ${singular} added.`, errors: {}, id: newId };
   }
-  const existing = getItem(collection, String(id));
+  const existing = await getItem(collection, String(id));
   if (!existing) return { ...badRequest, message: "This was deleted. Please go back." };
-  updateItem(collection, existing.id, { ...existing.value, ...value });
+  await updateItem(collection, existing.id, { ...existing.value, ...value });
   updateTag("content");
   await record(admin.username, `Changed ${singular}: ${name}`);
   return { ok: true, message: "Saved. The website is updated.", errors: {}, id: existing.id };
@@ -121,7 +130,7 @@ export async function saveDetails(raw: unknown): Promise<SaveResult> {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value.email)))
     errors.email = "Please check this email.";
   if (Object.keys(errors).length > 0) return invalid(errors);
-  updateItem("details", "main", value);
+  await updateItem("details", "main", value);
   updateTag("content");
   await record(admin.username, "Changed company details");
   return { ok: true, message: "Saved. The website is updated.", errors: {} };
@@ -130,10 +139,10 @@ export async function saveDetails(raw: unknown): Promise<SaveResult> {
 export async function deleteItem(collection: string, id: string) {
   const admin = await requireAdmin();
   if (!isCollection(collection) || collections[collection].fixed) return;
-  const item = getItem(collection, String(id));
+  const item = await getItem(collection, String(id));
   if (item) {
     const { nameKey, singular } = collections[collection];
-    removeItem(collection, item.id);
+    await removeItem(collection, item.id);
     updateTag("content");
     await record(admin.username, `Deleted ${singular}: ${item.value[nameKey]}`);
   }
@@ -143,20 +152,20 @@ export async function deleteItem(collection: string, id: string) {
 export async function moveItem(collection: string, id: string, by: number) {
   await requireAdmin();
   if (!isCollection(collection)) return;
-  shiftItem(collection, String(id), by < 0 ? -1 : 1);
+  await shiftItem(collection, String(id), by < 0 ? -1 : 1);
   updateTag("content");
 }
 
 export async function setLeadStatus(id: number, status: LeadStatus) {
   await requireAdmin();
-  if (Number.isInteger(id) && leadStatuses.includes(status)) updateLead(id, status);
+  if (Number.isInteger(id) && leadStatuses.includes(status)) await updateLead(id, status);
   revalidatePath("/admin", "layout");
 }
 
 export async function deleteLead(id: number) {
   const admin = await requireAdmin();
   if (Number.isInteger(id)) {
-    removeLead(id);
+    await removeLead(id);
     await record(admin.username, `Deleted enquiry #${id}`);
   }
   revalidatePath("/admin", "layout");

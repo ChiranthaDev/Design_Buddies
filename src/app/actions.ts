@@ -49,13 +49,13 @@ export async function submitLead(_prev: LeadState, form: FormData): Promise<Lead
 
   try {
     const hour = 60 * 60;
-    if (!allow("lead-ip", await clientIp(), 10, hour) || !allow("lead-all", "", 150, hour))
+    if (!(await allow("lead-ip", await clientIp(), 10, hour)) || !(await allow("lead-all", "", 150, hour)))
       return {
         ok: false,
         message: `Too many requests right now. Please call or WhatsApp ${details.phone}.`,
         errors: {},
       };
-    const saved = saveLead({
+    const saved = await saveLead({
       kind,
       name,
       // Store 94XXXXXXXXX, +94XXXXXXXXX and 0XXXXXXXXX the same way.

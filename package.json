@@ -8,9 +8,13 @@
     "start": "next start -H 127.0.0.1",
     "lint": "eslint",
     "admin": "node scripts/create-admin.mjs",
-    "backup": "node scripts/backup.mjs"
+    "backup": "node scripts/backup.mjs",
+    "admin:live": "node scripts/create-admin.mjs --live",
+    "backup:live": "node scripts/backup.mjs --live",
+    "live:copy": "node scripts/copy-to-live.mjs"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "next": "16.4.6",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
@@ -18,6 +22,7 @@
     "sharp": "0.35.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "24.19.4",
     "@types/qrcode": "^1.5.6",

@@ -13,7 +13,8 @@ const when = new Intl.DateTimeFormat("en-GB", {
 
 export default async function AccountPage() {
   const admin = await requireAdmin();
-  const others = otherSessions(admin.id, admin.session);
+  const others = await otherSessions(admin.id, admin.session);
+  const activity = await recentActivity();
   return (
     <>
       <h1 className="heading mb-2">Account</h1>
@@ -44,7 +45,7 @@ export default async function AccountPage() {
             If you see something you did not do, change your password.
           </p>
           <ul className="divide-y divide-line text-sm">
-            {recentActivity().map((row) => (
+            {activity.map((row) => (
               <li key={row.id} className="py-2.5">
                 <p className={`wrap-anywhere font-semibold ${/failed|wrong/i.test(row.action) ? "text-red-700" : ""}`}>
                   {row.action}

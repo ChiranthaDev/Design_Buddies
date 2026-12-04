@@ -1,4 +1,4 @@
-import { db } from "./db";
+import { db, utcStamp } from "./db";
 
 export const leadStatuses = ["new", "contacted", "done"] as const;
 export type LeadStatus = (typeof leadStatuses)[number];
@@ -26,37 +26,42 @@ const columns = [
 ] as const;
 
 /** Returns false when this phone number has sent too many in the last hour. */
-export function saveLead(lead: Fields): boolean {
-  const recent = db()
-    .prepare(
-      "SELECT count(*) AS n FROM leads WHERE phone = ? AND created_at > datetime('now', '-1 hour')",
-    )
-    .get(lead.phone) as { n: number };
-  if (recent.n >= 5) return false;
-  db()
-    .prepare(
-      `INSERT INTO leads (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
-    )
-    .run(...columns.map((c) => lead[c]));
+export async function saveLead(lead: Fields): Promise<boolean> {
+  const conn = await db();
+  const recent = await conn.get<{ n: number }>(
+    "SELECT CAST(count(*) AS INTEGER) AS n FROM leads WHERE phone = ? AND created_at > ?",
+    lead.phone,
+    utcStamp(-60 * 60),
+  );
+  if (Number(recent?.n) >= 5) return false;
+  await conn.run(
+    `INSERT INTO leads (created_at, ${columns.join(", ")}) VALUES (?, ${columns.map(() => "?").join(", ")})`,
+    utcStamp(),
+    ...columns.map((c) => lead[c]),
+  );
   return true;
 }
 
-export function listLeads(status?: LeadStatus): Lead[] {
+export async function listLeads(status?: LeadStatus): Promise<Lead[]> {
   const where = status ? "WHERE status = ?" : "";
-  return db()
-    .prepare(`SELECT * FROM leads ${where} ORDER BY id DESC LIMIT 500`)
-    .all(...(status ? [status] : []))
-    .map((row) => ({ ...row })) as unknown as Lead[];
+  const rows = await (await db()).all<Lead>(
+    `SELECT * FROM leads ${where} ORDER BY id DESC LIMIT 500`,
+    ...(status ? [status] : []),
+  );
+  return rows.map((row) => ({ ...row, id: Number(row.id) }));
 }
 
-export function countNewLeads(): number {
-  return (db().prepare("SELECT count(*) AS n FROM leads WHERE status = 'new'").get() as { n: number }).n;
+export async function countNewLeads(): Promise<number> {
+  const row = await (await db()).get<{ n: number }>(
+    "SELECT CAST(count(*) AS INTEGER) AS n FROM leads WHERE status = 'new'",
+  );
+  return Number(row?.n ?? 0);
 }
 
-export function updateLead(id: number, status: LeadStatus) {
-  db().prepare("UPDATE leads SET status = ? WHERE id = ?").run(status, id);
+export async function updateLead(id: number, status: LeadStatus) {
+  await (await db()).run("UPDATE leads SET status = ? WHERE id = ?", status, id);
 }
 
-export function removeLead(id: number) {
-  db().prepare("DELETE FROM leads WHERE id = ?").run(id);
+export async function removeLead(id: number) {
+  await (await db()).run("DELETE FROM leads WHERE id = ?", id);
 }
