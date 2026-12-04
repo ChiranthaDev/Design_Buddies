@@ -383,7 +383,7 @@ export const details: Details = {
   facebook: "",
   instagram: "",
   youtube: "",
-  heroImage: "/images/graphite-kitchen-drawers.jpg",
+  heroImage: "/images/hero.png",
   storyVideo: "",
   foundingStory: "",
   warranty: "",

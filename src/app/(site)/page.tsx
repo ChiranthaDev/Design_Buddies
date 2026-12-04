@@ -59,11 +59,12 @@ export default async function Home() {
           sizes="100vw"
           loading="eager"
           fetchPriority="high"
+          quality={60}
           className="-z-20 object-cover object-[60%_50%]"
         />
         <div className="absolute inset-0 -z-10 bg-linear-to-t from-forest via-forest/80 to-forest/60 lg:bg-linear-to-r lg:from-forest lg:from-20% lg:via-forest/75 lg:via-50% lg:to-forest/10" />
         <div className="absolute inset-x-0 top-0 -z-10 hidden h-40 bg-linear-to-b from-forest to-transparent lg:block" />
-        <div className="container-site flex flex-col gap-7 pt-32 pb-10 lg:pt-48 lg:pb-14">
+        <div className="container-site flex flex-col gap-6 pt-10 pb-10 sm:gap-7 sm:pt-16 xl:pt-48 xl:pb-14">
           <p className="text-[0.8125rem] font-semibold tracking-[0.3em] text-gold uppercase lg:text-base lg:tracking-[0.4em]">
             Design · Create · Inspire
           </p>

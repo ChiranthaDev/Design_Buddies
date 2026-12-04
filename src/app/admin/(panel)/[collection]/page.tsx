@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Photo } from "@/components/photo";
+import { categories } from "@/data/catalog";
 import { ButtonLink } from "@/components/ui/button";
 import { requireAdmin } from "@/lib/auth";
 import { listItems } from "@/lib/content";
@@ -33,7 +34,8 @@ export default async function ListPage({ params }: PageProps<"/admin/[collection
         {items.map(({ id, value }, i) => {
           const images = value.images as string[] | undefined;
           const photo = images?.[0] ?? (value.photo as string) ?? (value.image as string);
-          const note = [value.category, value.group, value.name !== value[config.nameKey] && value.name]
+          const category = categories.find((c) => c.slug === value.category)?.label;
+          const note = [category, value.group, value.name !== value[config.nameKey] && value.name]
             .filter(Boolean)
             .join(" · ");
           return (

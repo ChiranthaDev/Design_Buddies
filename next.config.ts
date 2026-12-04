@@ -48,12 +48,18 @@ const nextConfig: NextConfig = {
       { source: "/api/:path*", headers: privateHeaders },
     ];
   },
+  async rewrites() {
+    // Browsers and phones look for /favicon.ico by default.
+    return [{ source: "/favicon.ico", destination: "/icon.png" }];
+  },
   async redirects() {
     return [
       { source: "/collections", destination: "/collections/kitchens", permanent: false },
     ];
   },
   images: {
+    // 60 is used for the home page photo, which sits under a dark tint.
+    qualities: [60, 75],
     // The image resizer only accepts our own photos.
     localPatterns: [
       { pathname: "/images/**", search: "" },

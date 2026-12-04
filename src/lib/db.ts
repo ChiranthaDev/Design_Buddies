@@ -3,7 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import * as seed from "@/data/seed";
 
-/** Private data: the database and uploaded photos. Back this folder up. */
+/** Private data: the database, and photos uploaded before 4 Dec 2026. Back this folder up. */
 export const dataDir =
   process.env.DATA_DIR ?? path.join(/* turbopackIgnore: true */ process.cwd(), "data");
 export const uploadsDir = path.join(/* turbopackIgnore: true */ dataDir, "uploads");

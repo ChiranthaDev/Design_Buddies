@@ -23,7 +23,7 @@ export default async function ContactPage() {
           Takes about two minutes. We&apos;ll reply within one working day to arrange a free site
           visit.
         </p>
-        <Suspense fallback={<div className="min-h-96 rounded-card border border-line bg-white" />}>
+        <Suspense fallback={<div className="min-h-[46rem] rounded-card border border-line bg-white sm:min-h-[34rem]" />}>
           <QuoteForm />
         </Suspense>
       </div>

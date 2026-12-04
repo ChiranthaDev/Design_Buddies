@@ -3,7 +3,7 @@ import { readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { getAdmin } from "@/lib/auth";
-import { uploadsDir } from "@/lib/db";
+import { ensureImageUploadsDir } from "@/lib/images";
 import { allow, record } from "@/lib/security";
 
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -39,7 +39,13 @@ export async function POST(request: Request) {
   const length = Number(request.headers.get("content-length"));
   if (!length) return fail("No photo was received.", 400);
   if (length > MAX_BYTES) return fail("The photo is larger than 15 MB.", 413);
-  if ((await readdir(uploadsDir)).length >= MAX_FILES)
+  let folder: string;
+  try {
+    folder = ensureImageUploadsDir();
+  } catch {
+    return fail("Photos cannot be saved on this server.", 507);
+  }
+  if ((await readdir(folder)).length >= MAX_FILES)
     return fail("The photo storage is full.", 507);
 
   const input = Buffer.from(await request.arrayBuffer());
@@ -52,9 +58,9 @@ export async function POST(request: Request) {
       .webp({ quality: 84 })
       .toBuffer();
     const name = `${randomBytes(12).toString("hex")}.webp`;
-    await writeFile(path.join(/* turbopackIgnore: true */ uploadsDir, name), photo, { mode: 0o600 });
+    await writeFile(path.join(/* turbopackIgnore: true */ folder, name), photo);
     await record(admin.username, "Uploaded a photo");
-    return Response.json({ src: `/uploads/${name}` });
+    return Response.json({ src: `/images/uploads/${name}` });
   } catch {
     return fail("This file could not be read as a photo.", 400);
   }

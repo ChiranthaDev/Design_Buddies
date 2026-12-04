@@ -40,4 +40,5 @@ export function ph(value: string, hint: string) {
   return value || (showPlaceholders ? `[${hint}]` : "");
 }
 
-export const lkr = (amount: number) => `LKR ${amount.toLocaleString("en-US")}`;
+// A non-breaking space keeps "LKR" and the amount on one line.
+export const lkr = (amount: number) => `LKR ${amount.toLocaleString("en-US")}`;

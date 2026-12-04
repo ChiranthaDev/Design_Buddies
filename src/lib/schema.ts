@@ -141,7 +141,8 @@ export const detailsFields: Field[] = [
 export type Errors = Record<string, string>;
 
 const isImage = (v: unknown): v is string =>
-  typeof v === "string" && /^\/(images|uploads)\/[\w-]+\.(jpg|jpeg|png|webp)$/.test(v);
+  typeof v === "string" &&
+  /^\/(images|uploads|images\/uploads)\/[\w-]+\.(jpg|jpeg|png|webp)$/.test(v);
 
 /** Keeps only known fields, in the right shape. Everything else is dropped. */
 export function clean(fields: Field[], raw: unknown) {
